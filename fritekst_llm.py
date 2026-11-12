@@ -60,7 +60,7 @@ def _titel_fra_llm(spoergsmaal, citater, cfg, blandet=False):
     svar = _post(cfg["ollama_url"] + "/api/chat", {
         "model": cfg["llm_model"], "stream": False,
         "messages": [{"role": "user", "content": prompt}],
-        "options": {"temperature": 0}})
+        "options": {"temperature": 0, "seed": 0}}) # seed for en sikkerheds skyld
     tekst = svar["message"]["content"]
     linjer = [l.strip() for l in tekst.splitlines() if l.strip()]
     if not linjer:
