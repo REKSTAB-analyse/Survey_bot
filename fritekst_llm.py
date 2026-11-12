@@ -65,7 +65,7 @@ def _titel_fra_llm(spoergsmaal, citater, cfg, blandet=False):
     linjer = [l.strip() for l in tekst.splitlines() if l.strip()]
     if not linjer:
         return ""
-    titel = re.sub(r"^[#*\-\s\"“'«]+|[*\s\"”'».:]+$", "", linjer[0])
+    titel = re.sub(r"^[#*\-\s\"\u201c'\xab]+|[*\s\"\u201d'\xbb.:]+$", "", linjer[0])
     return titel[:60]
 
 
@@ -187,6 +187,21 @@ def _vaelg_citater(medlemmer, X, centrum, udsagn, antal):
             break
     return [udsagn[i][0] for i in valgte]
 
+# --- PLACERING (til emnekortet) ---
+
+def _placering(X, centre):
+    """Todimensionel placering af emnernes midtpunkter (PCA), skaleret til
+    -1..1. Emner, der ligger tæt på hinanden i betydning, kommer tæt på
+    hinanden."""
+    import numpy as np
+    gns = X.mean(axis=0)
+    _, _, vt = np.linalg.svd(X - gns, full_matrices=False)
+    pos = (np.array(centre) - gns) @ vt[:2].T
+    if pos.shape[1] < 2:
+        pos = np.hstack([pos, np.zeros((len(pos), 2 - pos.shape[1]))])
+    maks = np.abs(pos).max() or 1
+    return (pos / maks).round(3).tolist()
+
 # --- HOVEDFUNKTION --- 
 def fritekst_temaer(svar, spoergsmaal, brugercfg=None):
     """Tag liste af fritekstsvar og spørgsmålets tekst. Returnér liste af
@@ -229,8 +244,9 @@ def fritekst_temaer(svar, spoergsmaal, brugercfg=None):
                 c = X[oevrige].mean(axis=0)
                 grupper.append((oevrige, c / (np.linalg.norm(c) or 1), "ovr"))
  
+        placering = _placering(X, [g[1] for g in grupper])
         temaer = []
-        for medlemmer, centrum, j in grupper:
+        for (medlemmer, centrum, j), (px, py) in zip(grupper, placering):
             citater = _vaelg_citater(medlemmer, X, centrum, udsagn,
                                      cfg["citater_pr_tema"])
             antal = len({udsagn[i][1] for i in medlemmer})
@@ -241,7 +257,8 @@ def fritekst_temaer(svar, spoergsmaal, brugercfg=None):
                 titel = "Øvrige svar"
             else:
                 titel = _titel_fra_llm(spoergsmaal, citater, cfg) or f"Emne {j + 1}"
-            temaer.append({"titel": titel, "antal": antal, "citater": citater})
+            temaer.append({"titel": titel, "antal": antal, "citater": citater,
+                           "x": px, "y": py})
     except OSError as fejl:
         print(f"ADVARSEL fritekst: kunne ikke nå Ollama på "
               f"{cfg['ollama_url']} ({fejl}). Er 'ollama serve' startet, og "

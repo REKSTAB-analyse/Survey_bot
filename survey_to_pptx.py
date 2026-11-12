@@ -15,7 +15,7 @@ import sys
 
 import matplotlib.colors as mcolors
 import matplotlib.pyplot as plt
-from matplotlib.patches import Patch
+from matplotlib.patches import Circle, Patch
 from pptx import Presentation
 from pptx.opc.constants import RELATIONSHIP_TYPE as RT
 from pptx.opc.package import Part
@@ -25,6 +25,8 @@ from pptx.util import Emu, Pt
 from pptx.dml.color import RGBColor
 from pptx.enum.shapes import MSO_SHAPE
 from pptx.enum.text import MSO_ANCHOR, PP_ALIGN
+from pptx.chart.data import BubbleChartData, CategoryChartData
+from pptx.enum.chart import XL_CHART_TYPE, XL_LABEL_POSITION
 
 # --- INDSTILLINGER ---
 
@@ -46,6 +48,7 @@ STANDARD_CONFIG = {
     "ved_ikke_koder": [99],
     "ekskluder": [],
     "maks_citater": 3,
+    "temakort": True
 }
 
 # SurveyXacts egne systemvariabler (findes i alle eksporter) og deres statusser
@@ -474,6 +477,75 @@ def _forbered_soejler(raekker, sorter):
             }]
     return raekker
 
+def tema_soejle_diagram(temaer, n_resp, spoergsmaal):
+    """Vandret søjle pr. emne: andel af respondenterne (samme stil som
+    de øvrige søjlediagrammer). Et svar kan høre til flere emner."""
+    raekker = [{"label": t["titel"], "antal": t["antal"],
+                "pct": 100 * t["antal"] / n_resp} for t in temaer]
+    note = (f"{spoergsmaal}\nAntal respondenter: {n_resp}  "
+            "(et svar kan høre til flere emner)")
+    return soejle_diagram(raekker, [KU_ROED] * len(raekker), note)
+
+def tema_boble_diagram(temaer, spoergsmaal, width_in=10.0):
+    """Én boble pr. emne, nummereret som i søjlediagrammet. Areal og farve =
+    antal respondenter (størst = mørkest rød). Placering = emnernes nærhed i
+    betydning; boblerne skubbes lidt fra hinanden, så ingen dækker en anden."""
+    antal = [t["antal"] for t in temaer]
+    lav, hoej = min(antal), max(antal)
+    cmap = mcolors.LinearSegmentedColormap.from_list(
+        "ku_roed", ["#E6B8BA", KU_ROED])
+    bredde, hoejde, rmax = 2.0, 1.1, 0.30     # halve akselængder, største radius
+    sx = max(abs(t["x"]) for t in temaer) or 1
+    sy = max(abs(t["y"]) for t in temaer) or 1
+    pos = [[t["x"] / sx * (bredde - rmax), t["y"] / sy * (hoejde - rmax)]
+           for t in temaer]
+    radier = [rmax * math.sqrt(a / hoej) for a in antal]
+    for _ in range(300):                      # skub overlappende bobler væk
+        flyttet = False
+        for i in range(len(pos)):
+            for j in range(i + 1, len(pos)):
+                dx, dy = pos[j][0] - pos[i][0], pos[j][1] - pos[i][1]
+                d = math.hypot(dx, dy) or 1e-6
+                krav = radier[i] + radier[j] + 0.04
+                if d < krav:
+                    skub = (krav - d) / 2 / d
+                    pos[i][0] -= dx * skub; pos[i][1] -= dy * skub
+                    pos[j][0] += dx * skub; pos[j][1] += dy * skub
+                    flyttet = True
+        for k, r in enumerate(radier):
+            pos[k][0] = min(max(pos[k][0], -bredde + r), bredde - r)
+            pos[k][1] = min(max(pos[k][1], -hoejde + r), hoejde - r)
+        if not flyttet:
+            break
+
+    fig, ax = plt.subplots(figsize=(width_in, 5.2))
+    ax.set_xlim(-bredde, bredde)
+    ax.set_ylim(-hoejde, hoejde)
+    ax.set_aspect("equal", adjustable="box")
+    for nr, (t, (x, y), r) in enumerate(zip(temaer, pos, radier), 1):
+        andel = (t["antal"] - lav) / (hoej - lav) if hoej > lav else 0.6
+        farve = mcolors.to_hex(cmap(andel))
+        ax.add_patch(Circle((x, y), r, facecolor=farve, edgecolor="white",
+                            linewidth=1.5, zorder=3))
+        ax.text(x, y, str(nr), ha="center", va="center", fontsize=11,
+                color=_label_farve(farve), zorder=4)
+        ax.text(1.04, 1 - (nr - 0.5) / max(len(temaer), 8),
+                f"{nr}  {textwrap.shorten(t['titel'], 42, placeholder='…')}"
+                f"  (n = {t['antal']})", transform=ax.transAxes, va="center",
+                ha="left", fontsize=9.5, color=INK)
+    for side in ax.spines.values():
+        side.set_visible(False)
+    ax.set_xticks([])
+    ax.set_yticks([])
+    spoergsmaal = re.sub(r"\s+", " ", spoergsmaal).strip()
+    ax.set_title(textwrap.fill(f"Spørgsmål: {spoergsmaal}", 110), loc="left",
+                 fontsize=9, color=MUTED, pad=12)
+    ax.text(0, -0.06, "Boblens størrelse og farve viser antal respondenter. "
+            "Emner tæt på hinanden ligner hinanden i indhold; placeringen er "
+            "omtrentlig.", transform=ax.transAxes, va="top", ha="left",
+            fontsize=9, color=MUTED)
+    return _gem_figur(fig)
+
 # --- POWERPOINT ---
 
 def hent_presentation(skabelon):
@@ -602,8 +674,8 @@ def _uden_punkttegn(afsnit):
 
 def tilfoej_tema_slide(prs, brug_skabelon, tema, antal, spoergsmaal, citater,
                        noter=""):
-    """Titel = emnet. Første linje (uden punkttegn, kursiv) = spørgsmålet,
-    derefter citaterne."""
+    """Titel = emnet. Første linje (grå, uden punkttegn) = spørgsmålet,
+    derefter citaterne i mørk tekst med rødt anførselstegn."""
     slide = prs.slides.add_slide(_content_layout(prs, brug_skabelon))
     _saet_titel(slide, f"{tema} (n = {antal})",
                 font_size=None if brug_skabelon else 28)
@@ -616,24 +688,56 @@ def tilfoej_tema_slide(prs, brug_skabelon, tema, antal, spoergsmaal, citater,
     tf.text = spoergsmaal
     foerste = tf.paragraphs[0]
     _uden_punkttegn(foerste)
-    foerste.space_after = Pt(12)
+    foerste.space_after = Pt(18)
     for run in foerste.runs:
-        run.font.italic = True
         run.font.size = Pt(14)
+        run.font.color.rgb = RGBColor.from_string(MUTED.lstrip("#"))
     for citat in citater:
         afsnit = tf.add_paragraph()
         _uden_punkttegn(afsnit)
-        afsnit.space_after = Pt(30)
-        run = afsnit.add_run()
-        run.text = f"“{citat}”"
-        run.font.italic = True
-        run.font.color.rgb = RGBColor(0x80, 0x80, 0x80)
+        afsnit.space_after = Pt(24)
+        for tekst, farve in (("\u201c", KU_ROED), (citat, INK),
+                             ("\u201d", KU_ROED)):
+            run = afsnit.add_run()
+            run.text = tekst
+            run.font.size = Pt(20)
+            run.font.italic = True
+            run.font.color.rgb = RGBColor.from_string(farve.lstrip("#"))
     _saet_noter(slide, noter)
+
+def _chart_boks(prs, brug_skabelon, titel):
+    """Tom slide med titel. Returnerer slide og (left, top, bredde, hoejde)."""
+    slide = prs.slides.add_slide(_content_layout(prs, brug_skabelon))
+    _saet_titel(slide, titel, font_size=None if brug_skabelon else 28)
+    ph = _content_placeholder(slide)
+    if ph is not None:
+        boks = (ph.left, ph.top, ph.width, ph.height)
+        ph._element.getparent().remove(ph._element)
+    else:
+        top, side = Emu(1350000), Emu(350000)
+        boks = (side, top, prs.slide_width - 2 * side,
+                prs.slide_height - top - Emu(250000))
+    return slide, boks
+
+def _chart_overskrift(chart, tekst):
+    chart.has_title = True
+    chart.chart_title.text_frame.text = tekst
+    font = chart.chart_title.text_frame.paragraphs[0].runs[0].font
+    font.size = Pt(11)
+    font.bold = False
+    font.color.rgb = RGBColor.from_string(MUTED.lstrip("#"))
 
 # --- BYG DECKET ---
 
 def _dansk_dato(d):
     return f"{d.day}. {MAANEDER[d.month - 1]} {d.year}"
+
+def _udtraeksdato(fil):
+    """Dato for udtrækket = filens dato. Tidligste af oprettelses- og
+    ændringstid: kopiering på Windows giver ny oprettelsestid, men bevarer
+    ændringstiden."""
+    stat = os.stat(fil)
+    return datetime.date.fromtimestamp(min(stat.st_ctime, stat.st_mtime))
 
 def _noter(s):
     tekst = f"Spørgsmål: {s['tekst']}\nVariabler: {', '.join(s['variabler'])}"
@@ -705,6 +809,21 @@ def _slides_for_spoergsmaal(prs, brug_skabelon, s, resp, cfg):
         svar = [r.get(var, "").strip() for r in resp if r.get(var, "").strip()]
         temaer = fritekst_temaer(var, svar, s["tekst"], cfg)
         print(f"Fritekst {var}: {len(svar)} besvarelser, {len(temaer)} temaer")
+
+        if len(temaer) >= 3:
+            tilfoej_diagram_slide(
+                prs, brug_skabelon, "Emner i besvarelserne",
+                tema_soejle_diagram(temaer, len(svar), titel), noter)
+            kort = [t for t in temaer if t["titel"] != "Øvrige svar"]
+            if cfg["temakort"] and len(kort) >= 3:
+                if all("x" in t for t in kort):
+                    tilfoej_diagram_slide(
+                        prs, brug_skabelon, "Emnernes placering",
+                        tema_boble_diagram(kort, s["tekst"]), noter)
+                else:
+                    advar(f"{var}: JSON-filen mangler koordinater til "
+                          f"emnekortet; slet den og kør analysen igen.")
+
         for t in temaer:
             tilfoej_tema_slide(
                 prs, brug_skabelon, t["titel"], t["antal"], titel,
@@ -734,9 +853,9 @@ def byg_slidedaek(input_mappe, output_fil, titel, undertitel, skabelon,
         while len(prs.slides._sldIdLst) > 0:
             delete_slide(prs, 0)
 
+    dato = _dansk_dato(_udtraeksdato(os.path.join(input_mappe, FIL_DATA)))
     tilfoej_titelslide(
-        prs, titel,
-        undertitel or f"Udtræk fra SurveyXact, {_dansk_dato(datetime.date.today())}",
+        prs, titel, undertitel or f"Udtræk fra SurveyXact, {dato}",
         brug_skabelon,
     )
 
@@ -763,7 +882,7 @@ if __name__ == "__main__":
         description="Første overblik over en SurveyXact-survey")
     ap.add_argument("--input", default=DATA_MAPPE,
                     help="mappe med SurveyXact-filerne")
-    ap.add_argument("--output", default="Survey_resultater.pptx")
+    ap.add_argument("--output", default="../Survey_resultater.pptx")
     ap.add_argument("--titel", default="Survey: første overblik")
     ap.add_argument("--undertitel", default="")
     ap.add_argument("--skabelon", default=TEMPLATE)
