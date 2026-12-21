@@ -45,8 +45,7 @@ PowerPoint-skabelonen følger ikke med repoet. Den hentes automatisk fra [KU_ska
 
 ## Data 
 
-Eksportér tre filer fra SurveyXact og læg dem i samme mappe (tab-separeret,
-UTF-16 eller UTF-8):
+Eksportér tre filer fra SurveyXact, og vælg **CSV EU Unicode** som filformat. Læg dem i samme mappe. Scriptet læser tab-separerede filer i UTF-16 eller UTF-8:
 
 - `structure.csv`: spørgsmålstyper, spørgsmålstekster og svarmuligheder
 - `labels.csv`: kode og svartekst
@@ -137,7 +136,7 @@ Resultatet gemmes som `fritekst_<variabel>.json`. Ret titler og citater i filen,
 
 ## Brug på en ny survey
 
-1. Eksportér `structure.csv`, `labels.csv` og `dataset.csv` fra SurveyXact.
+1. Eksportér `structure.csv`, `labels.csv` og `dataset.csv` fra SurveyXact med filformatet **CSV EU Unicode**.
 2. Kør scriptet og læs advarslerne.
 3. Opret en config-fil, hvis titler eller labels skal rettes, og kør igen med `--config`.
 
