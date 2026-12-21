@@ -9,6 +9,7 @@ import os
 import re
 import statistics
 import textwrap
+import urllib.request
 from collections import Counter
 import sys
 
@@ -30,10 +31,19 @@ from pptx.enum.chart import XL_CHART_TYPE, XL_LABEL_POSITION
 
 # --- INDSTILLINGER ---
 
-TEMPLATE = (
-    "S:/FAD-REKSEK-REKSTAB-ABI-Analyse/Overblik_ADIR_VD_og_CA/"
-    "Slides/ku_skabelon.pptx"
+# Skabelonen hentes fra GitHub (REKSTAB-analyse/KU_skabeloner) første gang
+# og gemmes ved siden af dette script. OPDATER = True henter den igen.
+os.environ["QUARTO_DOCUMENT_PATH"] = os.path.dirname(os.path.abspath(__file__))
+SKABELON = "ku_skabelon.pptx"
+BRANCH = "main"   # skift til "dev", hvis I tester
+OPDATER = False   # True: overskriv lokal kopi med seneste fra GitHub
+base_url = (
+    "https://raw.githubusercontent.com/REKSTAB-analyse/KU_skabeloner/"
+    f"{BRANCH}"
 )
+exec(urllib.request.urlopen(f"{base_url}/hent_skabelon.py").read())
+TEMPLATE = os.path.join(skabelon_mappe, SKABELON)
+
 PPTX_LAYOUT_NAVN = "2_Title and Content"
 
 DATA_MAPPE = r"S:\FAD-REKSEK-REKSTAB-ABI-Analyse\Surveys\Survey_bot\data\csv"
