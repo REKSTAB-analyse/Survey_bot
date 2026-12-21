@@ -903,6 +903,8 @@ if __name__ == "__main__":
     ap.add_argument("--titel", default="Survey: første overblik")
     ap.add_argument("--undertitel", default="")
     ap.add_argument("--skabelon", default=TEMPLATE)
+    ap.add_argument("--opdater-skabelon", action="store_true",
+                help="hent seneste skabelon fra GitHub (overskriver den lokale)")
     ap.add_argument("--config", default=None, help="JSON med survey-rettelser")
     ap.add_argument("--kun-fuldfoerte", action="store_true",
                     help="medtag kun status 'Gennemført'")
