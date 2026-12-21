@@ -46,7 +46,7 @@ TEMPLATE = os.path.join(skabelon_mappe, SKABELON)
 
 PPTX_LAYOUT_NAVN = "2_Title and Content"
 
-DATA_MAPPE = r"S:\FAD-REKSEK-REKSTAB-ABI-Analyse\Surveys\Survey_bot\data\csv"
+DATA_MAPPE = os.getcwd()
 
 FIL_DATA = "dataset.csv"
 FIL_LABELS = "labels.csv"
