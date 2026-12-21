@@ -936,7 +936,9 @@ if __name__ == "__main__":
     a, ukendte = ap.parse_known_args()
     if ukendte and not hasattr(sys, "ps1") and "ipykernel" not in sys.modules:
         advar(f"Ignorerer ukendte valg: {' '.join(ukendte)}")
-    a.output = a.output or os.path.join(a.input, "Survey_resultater.pptx")
+    a.output = a.output or os.path.join(
+    os.path.dirname(a.input) if os.path.basename(a.input) == "csv" else a.input,
+    "Survey_resultater.pptx")
     cfg = laes_config(a.config)
     cfg["_fritekst_aktiv"] = a.fritekst
     cfg["_fritekst_mappe"] = (a.fritekst_mappe
