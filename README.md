@@ -52,7 +52,7 @@ UTF-16 eller UTF-8):
 - `labels.csv`: kode og svartekst
 - `dataset.csv`: selve besvarelserne som koder
 
-Som standard bruges den mappe, du kører scriptet fra. Angiv en anden med `--input`. Koden `99` behandles som "ved ikke" og indgår ikke i procentberegningerne (kan ændres i config).
+Scriptet leder efter filerne i den mappe, du kører det fra, i en undermappe kaldet `csv`, og i en mappe kaldet `csv` ved siden af scriptets mappe (som SurveyXact-eksporten hedder). Angiv en anden mappe med `--input`.
 
 ## Kom i gang
 ```
@@ -64,7 +64,7 @@ Kør scriptet i en terminal (ikke i Positrons konsol, hvor valgene ikke kan angi
 
 | Valg | Betydning |
 |---|---|
-| `--input` | Mappe med de tre filer (standard: den aktuelle mappe) |
+| `--input` | Mappe med de tre filer (standard: se "Data") |
 | `--output` | PowerPoint-filen (standard: `Survey_resultater.pptx` i input-mappen) |
 | `--titel`, `--undertitel` | Teksten på forsiden |
 | `--skabelon` | Anden skabelon end standarden |
