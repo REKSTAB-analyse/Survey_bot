@@ -7,12 +7,40 @@ Script, der laver et første overblik over et SurveyXact-spørgeskema som en KU-
 | `survey_to_pptx.py` | Læser eksporten og laver PowerPoint-filen |
 | `fritekst_llm.py` | Emner og citater fra fritekst (kun med `--fritekst`) |
 
-## Krav 
+## Hent scriptet
 
-- Python 3 og de pakker, der importeres øverst i `survey_to_pptx.py`
-  (bl.a. `python-pptx`). Der bruges ikke pandas.
-- KU's PowerPoint-skabelon (`ku_skabelon.pptx`, stien står i `TEMPLATE`).
-  Findes den ikke, bruges en tom præsentation.
+Scriptet ligger i dette repo. Du kan få det på to måder.
+
+### Med Git
+I Positron: tryk `Ctrl+Shift+P`, vælg `Git: Clone`, indsæt `https://github.com/REKSTAB-analyse/Survey_bot`, vælg en mappe, og åbn den bagefter. Eller i en terminal:
+
+```
+git clone https://github.com/REKSTAB-analyse/Survey_bot
+```
+
+Hent senere rettelser med `Git: Pull` i Positron eller `git pull` i terminalen.
+
+### Uden Git
+
+Klik på den grønne knap **Code** øverst på repo-siden, og vælg **Download ZIP**. Pak filen ud i en mappe. Er repoet privat, skal du være logget ind på GitHub og have adgang til REKSTAB-analyse. Vil du have en nyere version senere, så hent ZIP-filen igen og erstat scriptfilerne (`survey_to_pptx.py` og `fritekst_llm.py`).
+
+### Installér pakkerne (én gang)
+
+Skriv i en terminal (i Positron: `Ctrl+Shift+P` og vælg `Terminal: Create New Terminal`):
+
+```
+python -m pip install python-pptx matplotlib
+```
+
+Bruger du `--fritekst`, skal du også følge opsætningen under "Fritekst med lokal LLM" længere nede.
+
+PowerPoint-skabelonen følger ikke med repoet. Den hentes automatisk fra [KU_skabeloner](https://github.com/REKSTAB-analyse/KU_skabeloner) første gang, du kører scriptet.
+
+PowerPoint-skabelonen følger ikke med repoet. Den hentes automatisk fra [KU_skabeloner](https://github.com/REKSTAB-analyse/KU_skabeloner) første gang, du kører scriptet.
+
+## Krav 
+- Python 3 og pakkerne fra "Installér pakkerne" ovenfor. Der bruges ikke pandas.
+- KU's PowerPoint-skabelon (`ku_skabelon.pptx`). Den hentes automatisk første gang (kræver internet) og gemmes ved siden af scriptet. Kan den ikke hentes, bruges en tom præsentation. Hent den nyeste version med `--opdater-skabelon`.
 - Kun til fritekst: `numpy` og [Ollama](https://ollama.com) med to modeller.
 
 ## Data 
@@ -24,23 +52,27 @@ UTF-16 eller UTF-8):
 - `labels.csv`: kode og svartekst
 - `dataset.csv`: selve besvarelserne som koder
 
-Standardmappen står i `DATA_MAPPE`. Koden `99` behandles som "ved ikke" og indgår ikke i procentberegningerne (kan ændres i config).
+Som standard bruges den mappe, du kører scriptet fra. Angiv en anden med `--input`. Koden `99` behandles som "ved ikke" og indgår ikke i procentberegningerne (kan ændres i config).
 
 ## Kom i gang
 ```
 python survey_to_pptx.py --input data --output resultater.pptx
 ```
+Kør scriptet i en terminal (ikke i Positrons konsol, hvor valgene ikke kan angives) og stå i mappen med SurveyXact-filerne. Ligger scriptet et andet sted, skriv hele stien til det, f.eks. `python C:\sti\til\survey_to_pptx.py`.
+
+
+
 | Valg | Betydning |
 |---|---|
-| `--input` | Mappe med de tre filer |
-| `--output` | Navn på PowerPoint-filen |
+| `--input` | Mappe med de tre filer (standard: den aktuelle mappe) |
+| `--output` | PowerPoint-filen (standard: `Survey_resultater.pptx` i input-mappen) |
 | `--titel`, `--undertitel` | Teksten på forsiden |
 | `--skabelon` | Anden skabelon end standarden |
+| `--opdater-skabelon` | Hent seneste skabelon fra GitHub (overskriver den lokale) |
 | `--config` | JSON-fil med survey-specifikke rettelser (se nedenfor) |
 | `--kun-fuldfoerte` | Medtag kun besvarelser med status "Gennemført" |
 | `--fritekst` | Analysér fritekst lokalt (se nedenfor) |
 | `--fritekst-mappe` | Hvor `fritekst_*.json` gemmes (standard: ved output) |
-| `--proces-slide` | Lav kun ét slide, der viser fritekstprocessen |
 
 Uden `--kun-fuldfoerte` medtages alle besvarelser med mindst ét svar.
 Antallet står på sliden "Om besvarelserne".
@@ -86,7 +118,7 @@ Opsætning (én gang):
 ```
 ollama pull embeddinggemma
 ollama pull gemma4:e4b
-pip install numpy
+python -m pip install numpy
 ```
 
 Kør derefter med `--fritekst`. Alt kører på maskinen, og intet sendes til eksterne tjenester. Scriptet nægter at bruge en Ollama-adresse, der ikke er lokal. 
@@ -94,7 +126,7 @@ Kør derefter med `--fritekst`. Alt kører på maskinen, og intet sendes til eks
 Sådan virker det: 
 
 1. Svarene deles i sætninger. Meget korte sætninger udelades.
-2. Hver sætning omsættes til en vektor (`embeddinggemms`)
+2. Hver sætning omsættes til en vektor (`embeddinggemma`)
 3. Vektorerene grupperes med k-means, og antal emner (3-8) vælges automatisk.
 4. De tre sætninger nærmest hvert emnes midte vises ordret som citater, højest et citat pr. respondent.
 5. Sprogmodellen giver kun emnet en kort titel. Den vælger ikke citater.
