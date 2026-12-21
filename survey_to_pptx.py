@@ -919,7 +919,9 @@ if __name__ == "__main__":
                     help="analysér fritekst lokalt med Ollama (Gemma)")
     ap.add_argument("--fritekst-mappe", default=None,
                     help="hvor fritekst_*.json gemmes (standard: ved output)")
-    a = ap.parse_args()
+    a, ukendte = ap.parse_known_args()
+    if ukendte and not hasattr(sys, "ps1") and "ipykernel" not in sys.modules:
+        advar(f"Ignorerer ukendte valg: {' '.join(ukendte)}")
     a.output = a.output or os.path.join(a.input, "Survey_resultater.pptx")
     cfg = laes_config(a.config)
     cfg["_fritekst_aktiv"] = a.fritekst
@@ -927,4 +929,3 @@ if __name__ == "__main__":
                               or os.path.dirname(os.path.abspath(a.output)))
     byg_slidedaek(a.input, a.output, a.titel, a.undertitel, a.skabelon,
                   a.kun_fuldfoerte, cfg)
-
