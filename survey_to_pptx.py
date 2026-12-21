@@ -899,7 +899,8 @@ if __name__ == "__main__":
         description="Første overblik over en SurveyXact-survey")
     ap.add_argument("--input", default=DATA_MAPPE,
                     help="mappe med SurveyXact-filerne")
-    ap.add_argument("--output", default="../Survey_resultater.pptx")
+    ap.add_argument("--output", default=None,
+                help="standard: Survey_resultater.pptx i --input-mappen")
     ap.add_argument("--titel", default="Survey: første overblik")
     ap.add_argument("--undertitel", default="")
     ap.add_argument("--skabelon", default=TEMPLATE)
@@ -913,6 +914,7 @@ if __name__ == "__main__":
     ap.add_argument("--fritekst-mappe", default=None,
                     help="hvor fritekst_*.json gemmes (standard: ved output)")
     a = ap.parse_args()
+    a.output = a.output or os.path.join(a.input, "Survey_resultater.pptx")
     cfg = laes_config(a.config)
     cfg["_fritekst_aktiv"] = a.fritekst
     cfg["_fritekst_mappe"] = (a.fritekst_mappe
