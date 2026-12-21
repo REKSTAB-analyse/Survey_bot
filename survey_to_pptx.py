@@ -53,11 +53,25 @@ if OPDATER or not os.path.exists(TEMPLATE):
 
 PPTX_LAYOUT_NAVN = "2_Title and Content"
 
-DATA_MAPPE = os.getcwd()
-
 FIL_DATA = "dataset.csv"
 FIL_LABELS = "labels.csv"
 FIL_STRUKTUR = "structure.csv"
+
+def find_data_mappe():
+    """Første mappe med dataset.csv: den aktuelle mappe, en undermappe 'csv'
+    dér, eller en mappe 'csv' ved siden af scriptets mappe."""
+    script = os.path.dirname(os.path.abspath(__file__))
+    kandidater = [
+        os.getcwd(),
+        os.path.join(os.getcwd(), "csv"),
+        os.path.join(script, "..", "csv"),
+    ]
+    for mappe in kandidater:
+        if os.path.exists(os.path.join(mappe, FIL_DATA)):
+            return os.path.abspath(mappe)
+    return os.getcwd()
+
+DATA_MAPPE = find_data_mappe()
 
 STANDARD_CONFIG = {
     "titler": {},
@@ -851,9 +865,9 @@ def byg_slidedaek(input_mappe, output_fil, titel, undertitel, skabelon,
     for fil in (FIL_DATA, FIL_STRUKTUR):
         if not os.path.exists(os.path.join(input_mappe, fil)):
             raise SystemExit(
-                f"Fandt ikke {fil} i {os.path.abspath(input_mappe)}. Kør "
-                f"scriptet fra mappen med SurveyXact-filerne, eller angiv "
-                f"mappen med --input.")
+                f"Fandt ikke {fil} i {os.path.abspath(input_mappe)}. Læg filerne i en "
+                f"mappe kaldet csv ved siden af Survey_bot-mappen, kør scriptet fra "
+                f"mappen med filerne, eller angiv mappen med --input.")
     struktur = laes_tabel(os.path.join(input_mappe, FIL_STRUKTUR))
     labels = laes_labels(os.path.join(input_mappe, FIL_LABELS))
     rows = laes_tabel(os.path.join(input_mappe, FIL_DATA))
