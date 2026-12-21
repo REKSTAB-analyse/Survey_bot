@@ -33,16 +33,23 @@ from pptx.enum.chart import XL_CHART_TYPE, XL_LABEL_POSITION
 
 # Skabelonen hentes fra GitHub (REKSTAB-analyse/KU_skabeloner) første gang
 # og gemmes ved siden af dette script. OPDATER = True henter den igen.
-os.environ["QUARTO_DOCUMENT_PATH"] = os.path.dirname(os.path.abspath(__file__))
+SCRIPT_MAPPE = os.path.dirname(os.path.abspath(__file__))
 SKABELON = "ku_skabelon.pptx"
 BRANCH = "main"   # skift til "dev", hvis I tester
-OPDATER = False   # True: overskriv lokal kopi med seneste fra GitHub
-base_url = (
-    "https://raw.githubusercontent.com/REKSTAB-analyse/KU_skabeloner/"
-    f"{BRANCH}"
-)
-exec(urllib.request.urlopen(f"{base_url}/hent_skabelon.py").read())
-TEMPLATE = os.path.join(skabelon_mappe, SKABELON)
+OPDATER = "--opdater-skabelon" in sys.argv
+TEMPLATE = os.path.join(SCRIPT_MAPPE, SKABELON)
+
+if OPDATER or not os.path.exists(TEMPLATE):
+    os.environ["QUARTO_DOCUMENT_PATH"] = SCRIPT_MAPPE
+    base_url = (
+        "https://raw.githubusercontent.com/REKSTAB-analyse/KU_skabeloner/"
+        f"{BRANCH}"
+    )
+    try:
+        exec(urllib.request.urlopen(f"{base_url}/hent_skabelon.py",
+                                    timeout=15).read())
+    except OSError as e:
+        print(f"Kunne ikke hente fra GitHub ({e}).")
 
 PPTX_LAYOUT_NAVN = "2_Title and Content"
 
