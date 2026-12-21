@@ -882,7 +882,7 @@ def byg_slidedaek(input_mappe, output_fil, titel, undertitel, skabelon,
         brug_skabelon,
     )
 
-    linjer = [f"Poster i udtrækket: {len(rows)}"]
+    linjer = [f"Antal respondenter i alt: {len(rows)}"]
     linjer += [f"{navn}: {a} ({100 * a / len(rows):.0f} %)"
                for navn, a, _, _ in status if a]
     linjer.append(
