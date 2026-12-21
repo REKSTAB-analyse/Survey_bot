@@ -848,6 +848,12 @@ def _slides_for_spoergsmaal(prs, brug_skabelon, s, resp, cfg):
 
 def byg_slidedaek(input_mappe, output_fil, titel, undertitel, skabelon,
                   kun_fuldfoerte, cfg):
+    for fil in (FIL_DATA, FIL_STRUKTUR):
+        if not os.path.exists(os.path.join(input_mappe, fil)):
+            raise SystemExit(
+                f"Fandt ikke {fil} i {os.path.abspath(input_mappe)}. Kør "
+                f"scriptet fra mappen med SurveyXact-filerne, eller angiv "
+                f"mappen med --input.")
     struktur = laes_tabel(os.path.join(input_mappe, FIL_STRUKTUR))
     labels = laes_labels(os.path.join(input_mappe, FIL_LABELS))
     rows = laes_tabel(os.path.join(input_mappe, FIL_DATA))
